@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Category, Destination, Preference, Trip, TripDay, Review
+from .models import Category, Destination, Preference, PopularityRecord, Review, Trip
 
 
 @admin.register(Destination)
@@ -19,4 +19,3 @@ class ReviewAdmin(admin.ModelAdmin):
 admin.site.register(Category)
 admin.site.register(Preference)
 admin.site.register(Trip)
-admin.site.register(TripDay)

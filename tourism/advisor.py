@@ -1,9 +1,10 @@
 import calendar
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 
-from .forms import PreferenceForm
+from .forms import PreferenceForm, PreferenceModelForm
 from .models import Preference
 from .services import DEFAULT_IMPORTANCE, FACTORS, recommend_destinations
 
@@ -19,6 +20,8 @@ def recommend(request):
         if form.is_valid():
             data = form.cleaned_data
             importance = {key: data[f"w_{key}"] for key, _label in FACTORS}
+            start_city = data.get("start_city") or ""
+            mode = data.get("travel_mode") or "bus"
 
             # Remember the sliders for the rest of this login session
             request.session["importance"] = importance
@@ -29,6 +32,8 @@ def recommend(request):
                     "budget": data["budget"],
                     "days": data["days"],
                     "travel_month": data["travel_month"],
+                    "start_city": start_city,
+                    "travel_mode": mode,
                 },
             )
             pref.interests.set(data["interests"])
@@ -40,11 +45,15 @@ def recommend(request):
                 interest_ids=[c.id for c in data["interests"]],
                 people=data["people"],
                 importance=importance,
+                start_city=start_city,
+                mode=mode,
             )
             searched = True
             extra = {
                 "people": data["people"],
                 "month_name": calendar.month_name[data["travel_month"]],
+                "start_city": start_city,
+                "mode": mode,
             }
     else:
         initial = {}
@@ -54,6 +63,8 @@ def recommend(request):
                 "budget": saved.budget,
                 "days": saved.days,
                 "travel_month": saved.travel_month,
+                "start_city": saved.start_city,
+                "travel_mode": saved.travel_mode,
                 "interests": saved.interests.all(),
             }
         importance = request.session.get("importance", DEFAULT_IMPORTANCE)
@@ -64,3 +75,19 @@ def recommend(request):
     context = {"form": form, "results": results, "searched": searched, "factors": FACTORS}
     context.update(extra)
     return render(request, "tourism/recommend.html", context)
+
+
+@login_required
+def preferences(request):
+    saved = Preference.objects.filter(user=request.user).first()
+    form = PreferenceModelForm(request.POST or None, instance=saved)
+
+    if request.method == "POST" and form.is_valid():
+        pref = form.save(commit=False)
+        pref.user = request.user
+        pref.save()
+        form.save_m2m()
+        messages.success(request, "Your preferences were saved.")
+        return redirect("preferences")
+
+    return render(request, "tourism/preferences.html", {"form": form})

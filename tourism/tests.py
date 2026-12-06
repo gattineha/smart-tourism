@@ -192,7 +192,8 @@ class AccessTests(TestCase):
 
     def test_registration_stores_a_hashed_password(self):
         self.client.post(reverse("register"), {
-            "username": "newuser", "password1": "Str0ng-Pass-123", "password2": "Str0ng-Pass-123",
+            "username": "newuser", "first_name": "New User", "email": "new@example.com",
+            "password1": "Str0ng-Pass-123", "password2": "Str0ng-Pass-123",
         })
         user = User.objects.get(username="newuser")
         self.assertNotIn("Str0ng-Pass-123", user.password)

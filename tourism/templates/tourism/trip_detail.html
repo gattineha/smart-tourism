@@ -4,8 +4,8 @@
 
 <div class="d-flex justify-content-between align-items-start mt-3">
   <div>
-    <h3 class="mb-0">{{ trip.destination.name }}</h3>
-    <p class="text-muted">{{ trip.destination.district }} &middot; {{ trip.destination.category.name }}</p>
+    <h1 class="h2 mb-0">{{ trip.destination.name }}</h1>
+    <p class="text-muted">{{ trip.destination.district }}, {{ trip.destination.category.name }}</p>
   </div>
   <div class="d-flex gap-2 d-print-none">
     <button onclick="window.print()" class="btn btn-outline-secondary btn-sm">Print</button>
@@ -18,14 +18,16 @@
 </div>
 
 <p>
-  <strong>{{ trip.days }}</strong> day{{ trip.days|pluralize }} &middot;
-  <strong>{{ trip.people }}</strong> traveller{{ trip.people|pluralize }} &middot;
-  Saved on {{ trip.created_at|date:"d M Y" }}
+  <strong>{{ trip.days }}</strong> day{{ trip.days|pluralize }},
+  <strong>{{ trip.people }}</strong> traveller{{ trip.people|pluralize }}
+  {% if trip.start_date %}, starting {{ trip.start_date|date:"d M Y" }}{% endif %}
+  {% if trip.start_city %}, from {{ trip.start_city }} by {{ mode_label|lower }}{% if distance_km %} (about {{ distance_km|floatformat:0 }} km each way){% endif %}{% endif %}.
+  Saved on {{ trip.created_at|date:"d M Y" }}.
 </p>
 
-<h5>Estimated budget</h5>
+<h2 class="h4">Estimated budget</h2>
 <table class="table table-bordered w-auto mb-1">
-  <tr><th>Transport (per person)</th><td>&#8377;{{ breakdown.transport|floatformat:0 }}</td></tr>
+  <tr><th>Transport (per person, round trip)</th><td>&#8377;{{ breakdown.transport|floatformat:0 }}</td></tr>
   <tr><th>Accommodation (per person)</th><td>&#8377;{{ breakdown.stay|floatformat:0 }}</td></tr>
   <tr><th>Food (per person)</th><td>&#8377;{{ breakdown.food|floatformat:0 }}</td></tr>
   <tr><th>Activities (per person)</th><td>&#8377;{{ breakdown.activities|floatformat:0 }}</td></tr>
@@ -34,13 +36,27 @@
 </table>
 <p class="small text-muted mb-4">All figures are estimates, not live prices.</p>
 
-<h5>Itinerary</h5>
-{% for day in trip.trip_days.all %}
-  <div class="card mb-2">
-    <div class="card-body">
-      <strong>Day {{ day.day_number }}</strong>
-      <p class="mb-0">{{ day.plan_text|default:"(No plan written)"|linebreaksbr }}</p>
-    </div>
+<h2 class="h4">Itinerary</h2>
+{% if not has_items %}
+  <p class="text-muted">No stops were saved for this trip. Use Edit to add them.</p>
+{% endif %}
+{% for day in days %}
+  <div class="day-card">
+    <h3 class="h6">Day {{ day.number }}</h3>
+    {% for item in day.items %}
+      <div class="slot-view">
+        <strong>{{ forloop.counter }}.</strong>
+        {% if item.activity %}
+          {{ item.activity.name }}
+          <span class="text-muted small">({{ item.activity.duration_hours }} h, {% if item.activity.cost %}Rs {{ item.activity.cost|floatformat:0 }}{% else %}free{% endif %})</span>
+          {% if item.notes %}<div class="small text-muted">{{ item.notes }}</div>{% endif %}
+        {% else %}
+          {{ item.notes }}
+        {% endif %}
+      </div>
+    {% empty %}
+      <p class="text-muted mb-0">Nothing planned for this day.</p>
+    {% endfor %}
   </div>
 {% endfor %}
 {% endblock %}

@@ -138,12 +138,16 @@ def compare(request):
             month=pref.travel_month,
             interest_ids=list(pref.interests.values_list("id", flat=True)),
             limit=1000,
+            start_city=pref.start_city,
+            mode=pref.travel_mode,
         )
         scores = {r["destination"].pk: r["score"] for r in ranked}
 
     rows = []
     for d in destinations:
-        breakdown = cost_breakdown(d, days, 1)
+        breakdown = cost_breakdown(d, days, 1,
+            pref.start_city if pref else "",
+            pref.travel_mode if pref else "bus")
         months = ", ".join(calendar.month_abbr[m] for m in d.best_months_list() if 1 <= m <= 12)
         rows.append({
             "d": d,

@@ -29,6 +29,7 @@
         <li class="nav-item"><a class="nav-link {% if request.path == u_recommend %}active{% endif %}" href="{{ u_recommend }}">Find my destination</a></li>
         {% if user.is_authenticated %}
           <li class="nav-item"><a class="nav-link {% if request.path == u_trips %}active{% endif %}" href="{{ u_trips }}">My trips</a></li>
+          <li class="nav-item"><a class="nav-link {% if request.path == '/preferences/' %}active{% endif %}" href="{% url 'preferences' %}">Preferences</a></li>
           {% if user.is_staff %}
             <li class="nav-item"><a class="nav-link {% if request.path == u_dash %}active{% endif %}" href="{{ u_dash }}">Dashboard</a></li>
           {% endif %}

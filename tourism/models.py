@@ -31,7 +31,6 @@ class Destination(models.Model):
     image_url = models.URLField(blank=True)
     is_active = models.BooleanField(default=True)
 
-    # NEW: from the ERD (source_note) and for distance calculations (coordinates)
     source_note = models.CharField(max_length=200, blank=True,
                                    help_text="Where the cost and season figures come from")
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
@@ -48,7 +47,6 @@ class Destination(models.Model):
         return per_person * people
 
 
-# NEW: Activity (ERD: Destination offers Activity)
 class Activity(models.Model):
     destination = models.ForeignKey(Destination, on_delete=models.CASCADE, related_name="activities")
     name = models.CharField(max_length=120)
@@ -74,7 +72,8 @@ class Preference(models.Model):
     days = models.PositiveIntegerField()
     interests = models.ManyToManyField(Category, blank=True)
     travel_month = models.PositiveIntegerField(validators=[MinValueValidator(1), MaxValueValidator(12)])
-    start_city = models.CharField(max_length=40, blank=True)          # NEW
+    start_city = models.CharField(max_length=40, blank=True, default="")
+    travel_mode = models.CharField(max_length=10, default="bus")           # NEW
 
     def __str__(self):
         return f"Preferences of {self.user.username}"
@@ -86,7 +85,9 @@ class Trip(models.Model):
     days = models.PositiveIntegerField()
     people = models.PositiveIntegerField(default=1)
     total_cost = models.DecimalField(max_digits=10, decimal_places=2)
-    start_date = models.DateField(null=True, blank=True)              # NEW
+    start_date = models.DateField(null=True, blank=True)
+    start_city = models.CharField(max_length=40, blank=True, default="")   # NEW
+    travel_mode = models.CharField(max_length=10, default="bus")           # NEW
     created_at = models.DateTimeField(auto_now_add=True)
 
     def per_person_cost(self):
@@ -96,20 +97,6 @@ class Trip(models.Model):
         return f"{self.user.username} - {self.destination.name}"
 
 
-class TripDay(models.Model):
-    """Old free-text itinerary. It stays until Day 3 replaces it with ItineraryItem."""
-    trip = models.ForeignKey(Trip, on_delete=models.CASCADE, related_name="trip_days")
-    day_number = models.PositiveIntegerField()
-    plan_text = models.TextField()
-
-    class Meta:
-        ordering = ["day_number"]
-
-    def __str__(self):
-        return f"Day {self.day_number} of {self.trip}"
-
-
-# NEW: Itinerary_item (ERD: Trip contains Itinerary_item, Itinerary_item includes Activity)
 class ItineraryItem(models.Model):
     trip = models.ForeignKey(Trip, on_delete=models.CASCADE, related_name="items")
     activity = models.ForeignKey(Activity, on_delete=models.SET_NULL, null=True, blank=True)
@@ -138,7 +125,6 @@ class Review(models.Model):
         return f"{self.destination.name}: {self.rating}/5"
 
 
-# NEW: monthly visitor history, used on Day 4 for trends and the baseline forecast
 class PopularityRecord(models.Model):
     destination = models.ForeignKey(Destination, on_delete=models.CASCADE, related_name="popularity")
     year = models.PositiveIntegerField()

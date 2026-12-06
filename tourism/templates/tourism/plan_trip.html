@@ -1,47 +1,105 @@
 {% extends 'tourism/base.html' %}
 {% block content %}
 <a href="{% if trip %}{% url 'trip_detail' trip.pk %}{% else %}{% url 'recommend' %}{% endif %}">&larr; Back</a>
-
-<h3 class="mt-3">{% if trip %}Edit trip{% else %}Plan your trip{% endif %}: {{ destination.name }}</h3>
-<p class="text-muted">{{ destination.district }} &middot; {{ destination.category.name }}</p>
+<h1 class="h2 mt-3">{% if trip %}Edit trip{% else %}Plan your trip{% endif %}: {{ destination.name }}</h1>
+<p class="text-muted">{{ destination.district }}, {{ destination.category.name }}</p>
 
 <form method="post">
   {% csrf_token %}
 
-  <div class="row g-3 mb-4">
-    <div class="col-md-3">
-      <label class="form-label">Number of days (1-15)</label>
-      <input type="number" name="days" min="1" max="15" value="{{ days }}" class="form-control">
-    </div>
-    <div class="col-md-3">
-      <label class="form-label">Number of travellers (1-50)</label>
-      <input type="number" name="people" min="1" max="50" value="{{ people }}" class="form-control">
-    </div>
-    <div class="col-md-3 d-flex align-items-end">
-      <button type="submit" name="recalc" class="btn btn-outline-secondary w-100">Recalculate</button>
+  <div class="panel mb-4">
+    <div class="row g-3">
+      <div class="col-6 col-md-2">
+        <label class="form-label">Days (1-15)</label>
+        <input type="number" name="days" min="1" max="15" value="{{ days }}" class="form-control">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label">Travellers</label>
+        <input type="number" name="people" min="1" max="50" value="{{ people }}" class="form-control">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Starting city</label>
+        <select name="start" class="form-select">
+          <option value="">Not sure (use the average cost)</option>
+          {% for c in cities %}<option value="{{ c }}" {% if c == start_city %}selected{% endif %}>{{ c }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Travel mode</label>
+        <select name="mode" class="form-select">
+          {% for key, label in modes %}<option value="{{ key }}" {% if key == mode %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Start date (optional)</label>
+        <input type="date" name="date" value="{{ start_date }}" class="form-control">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Sightseeing hours per day</label>
+        <input type="number" name="hours" min="2" max="12" value="{{ hours }}" class="form-control">
+      </div>
+      <div class="col-md-4 d-flex align-items-end">
+        <button type="submit" name="recalc" class="btn btn-outline-primary w-100">Recalculate</button>
+      </div>
     </div>
   </div>
 
-  <h5>Estimated budget</h5>
+  <h2 class="h4">Estimated budget</h2>
   <table class="table table-bordered w-auto mb-1">
-    <tr><th>Transport (round trip, per person)</th><td>&#8377;{{ breakdown.transport|floatformat:0 }}</td></tr>
-    <tr><th>Accommodation ({{ days }} day{{ days|pluralize }}, per person)</th><td>&#8377;{{ breakdown.stay|floatformat:0 }}</td></tr>
-    <tr><th>Food ({{ days }} day{{ days|pluralize }}, per person)</th><td>&#8377;{{ breakdown.food|floatformat:0 }}</td></tr>
-    <tr><th>Activities (per person)</th><td>&#8377;{{ breakdown.activities|floatformat:0 }}</td></tr>
+    <tr>
+      <th>Transport, round trip ({{ mode_label }}{% if distance_km %}, about {{ distance_km|floatformat:0 }} km each way from {{ start_city }}{% else %}, average estimate{% endif %})</th>
+      <td>&#8377;{{ breakdown.transport|floatformat:0 }}</td>
+    </tr>
+    <tr><th>Accommodation ({{ days }} day{{ days|pluralize }})</th><td>&#8377;{{ breakdown.stay|floatformat:0 }}</td></tr>
+    <tr><th>Food ({{ days }} day{{ days|pluralize }})</th><td>&#8377;{{ breakdown.food|floatformat:0 }}</td></tr>
+    <tr>
+      <th>Activities ({% if selected_count %}{{ selected_count }} chosen{% else %}average estimate{% endif %})</th>
+      <td>&#8377;{{ breakdown.activities|floatformat:0 }}</td>
+    </tr>
     <tr class="table-light"><th>Cost per person</th><td><strong>&#8377;{{ breakdown.per_person|floatformat:0 }}</strong></td></tr>
     <tr class="table-success"><th>Total for {{ people }} traveller{{ people|pluralize }}</th><td><strong>&#8377;{{ breakdown.total|floatformat:0 }}</strong></td></tr>
   </table>
-  <p class="small text-muted mb-4">All figures are estimates, not live prices.</p>
+  <p class="small text-muted mb-4">All figures are estimates, not live prices. Press Recalculate after changing the details or the stops.</p>
 
-  <h5>Day-wise itinerary</h5>
-  <p class="small text-muted">Write what you plan to do each day. Recommended duration: {{ destination.min_days }}-{{ destination.max_days }} days.</p>
-  {% for row in rows %}
-    <div class="mb-3">
-      <label class="form-label fw-bold">Day {{ row.number }}</label>
-      <textarea name="day_{{ row.number }}" rows="2" class="form-control" placeholder="e.g. Travel, check in, visit main viewpoint, local dinner">{{ row.text }}</textarea>
+  <h2 class="h4">Day-wise itinerary</h2>
+  <p class="small text-muted">
+    Choose up to 4 stops for each day, in the order you want to visit them, and add notes if you like.
+    "Suggest a plan" fills the days from the activities that fit your hours per day.
+  </p>
+  <button type="submit" name="suggest" class="btn btn-outline-primary btn-sm mb-3">Suggest a plan</button>
+
+  {% if leftover %}
+    <div class="alert alert-warning">
+      Not scheduled (no room with {{ hours }} hours a day):
+      {% for a in leftover %}{{ a.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.
+    </div>
+  {% endif %}
+
+  {% if not activities %}
+    <div class="alert alert-warning">This destination has no activities yet. You can still write your own stops in the notes.</div>
+  {% endif %}
+
+  {% for day in grid %}
+    <div class="day-card">
+      <h3 class="h6">Day {{ day.number }}</h3>
+      {% for slot in day.slots %}
+        <div class="slot-row">
+          <span class="slot-n">{{ slot.n }}</span>
+          <select name="a_{{ day.number }}_{{ slot.n }}" class="form-select" aria-label="Day {{ day.number }} stop {{ slot.n }}">
+            <option value="">No activity</option>
+            {% for a in activities %}
+              <option value="{{ a.id }}" {% if slot.activity_id == a.id %}selected{% endif %}>
+                {{ a.name }} ({{ a.duration_hours }} h, {% if a.cost %}Rs {{ a.cost|floatformat:0 }}{% else %}free{% endif %})
+              </option>
+            {% endfor %}
+          </select>
+          <input type="text" name="n_{{ day.number }}_{{ slot.n }}" value="{{ slot.notes }}" maxlength="300"
+                 class="form-control" placeholder="Notes (optional)" aria-label="Notes for day {{ day.number }} stop {{ slot.n }}">
+        </div>
+      {% endfor %}
     </div>
   {% endfor %}
 
-  <button type="submit" name="save" class="btn btn-primary">{% if trip %}Save changes{% else %}Save trip{% endif %}</button>
+  <button type="submit" name="save" class="btn btn-primary btn-lg mt-2">{% if trip %}Save changes{% else %}Save trip{% endif %}</button>
 </form>
 {% endblock %}

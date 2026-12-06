@@ -31,7 +31,16 @@
       {{ form.travel_month.errors }}
     </div>
   </div>
-
+    <div class="row g-3 mt-1">
+    <div class="col-md-6">
+      <label class="form-label fw-semibold">{{ form.start_city.label }}</label>
+      {{ form.start_city }}
+    </div>
+    <div class="col-md-6">
+      <label class="form-label fw-semibold">{{ form.travel_mode.label }}</label>
+      {{ form.travel_mode }}
+    </div>
+  </div>
   <fieldset class="mt-4">
     <legend class="h6">{{ form.interests.label }}</legend>
     <div class="chip-row">
@@ -61,7 +70,7 @@
 </form>
 
 {% if searched %}
-  <h2 class="h3 mb-2">Best matches for {{ month_name }}</h2>
+  <h2 class="h3 mb-2">Best matches for {{ month_name }}{% if start_city %}, travelling from {{ start_city }}{% endif %}</h2>
   <ul class="legend">
     {% for key, label in factors %}<li class="l-{{ key }}">{{ label }}</li>{% endfor %}
   </ul>
@@ -111,7 +120,7 @@
           </table>
         </details>
 
-        <a href="{% url 'plan_trip' r.destination.pk %}?days={{ r.trip_days }}&amp;people={{ people }}" class="btn btn-success btn-sm">Plan this trip</a>
+                <a href="{% url 'plan_trip' r.destination.pk %}?days={{ r.trip_days }}&amp;people={{ people }}&amp;start={{ start_city|urlencode }}&amp;mode={{ mode }}" class="btn btn-success btn-sm">Plan this trip</a>
         <a href="{% url 'destination_detail' r.destination.pk %}" class="btn btn-outline-primary btn-sm">View details</a>
       </div>
     </article>

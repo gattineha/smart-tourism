@@ -1,0 +1,55 @@
+{% extends 'tourism/base.html' %}
+{% block content %}
+<h1 class="h2 mb-1">Your travel preferences</h1>
+<p class="text-muted mb-4">These pre-fill the recommendation form and set the starting point for travel costs.</p>
+
+<form method="post" class="panel">
+  {% csrf_token %}
+  {% if form.errors %}
+    <div class="alert alert-danger">Check the fields below and try again.</div>
+  {% endif %}
+
+  <div class="row g-3">
+    <div class="col-md-4">
+      <label class="form-label fw-semibold">{{ form.budget.label }}</label>
+      {{ form.budget }}
+      {{ form.budget.errors }}
+    </div>
+    <div class="col-md-4">
+      <label class="form-label fw-semibold">{{ form.days.label }}</label>
+      {{ form.days }}
+      {{ form.days.errors }}
+    </div>
+    <div class="col-md-4">
+      <label class="form-label fw-semibold">{{ form.travel_month.label }}</label>
+      {{ form.travel_month }}
+      {{ form.travel_month.errors }}
+    </div>
+    <div class="col-md-6">
+      <label class="form-label fw-semibold">{{ form.start_city.label }}</label>
+      {{ form.start_city }}
+      {{ form.start_city.errors }}
+    </div>
+    <div class="col-md-6">
+      <label class="form-label fw-semibold">{{ form.travel_mode.label }}</label>
+      {{ form.travel_mode }}
+      {{ form.travel_mode.errors }}
+    </div>
+  </div>
+
+  <fieldset class="mt-4">
+    <legend class="h6">{{ form.interests.label }}</legend>
+    <div class="chip-row">
+      {% for checkbox in form.interests %}
+        <span class="chip-wrap">
+          {{ checkbox.tag }}
+          <label class="chip" for="{{ checkbox.id_for_label }}">{{ checkbox.choice_label }}</label>
+        </span>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <button class="btn btn-primary mt-4">Save preferences</button>
+  <a href="{% url 'recommend' %}" class="btn btn-outline-primary mt-4">Find my destination</a>
+</form>
+{% endblock %}

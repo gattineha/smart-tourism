@@ -217,3 +217,15 @@ form p input:not([type=checkbox]):not([type=radio]) { width: 100%; display: bloc
   body { background: #fff; }
   .site-footer, .compare-bar { display: none; }
 }
+
+
+
+/* ---------- Itinerary builder ---------- */
+.day-card { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 1rem; margin-bottom: 1rem; }
+.slot-row { display: grid; grid-template-columns: 1.5rem minmax(0, 1.4fr) minmax(0, 1fr); gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; }
+.slot-n { font-weight: 700; color: var(--teal); text-align: center; }
+.slot-view { padding: 0.4rem 0; border-top: 1px solid var(--line); }
+@media (max-width: 575px) {
+  .slot-row { grid-template-columns: 1fr; }
+  .slot-n { text-align: left; }
+}
