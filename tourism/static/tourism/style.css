@@ -180,10 +180,35 @@ form p input:not([type=checkbox]):not([type=radio]) { width: 100%; display: bloc
 .detail-head h1 { color: #fff; margin: 0.5rem 0 0.25rem; }
 .detail-head p { margin: 0; }
 
+/* ---------- Importance sliders ---------- */
+.weight-row { display: grid; grid-template-columns: 170px 1fr 56px; gap: 0.75rem; align-items: center; margin-bottom: 0.4rem; }
+.weight-row label { margin: 0; font-weight: 600; }
+.weight-pct { text-align: right; font-weight: 700; color: var(--teal); }
+.form-range { accent-color: var(--teal); }
+
+/* ---------- Score breakdown bar ---------- */
+.breakdown { display: flex; height: 12px; max-width: 420px; background: #DAE4E2; border-radius: 999px; overflow: hidden; margin: 0.75rem 0; }
+.seg { display: block; height: 100%; }
+.seg-interest { background: #0B6E75; }
+.seg-budget { background: #F5A524; }
+.seg-duration { background: #6B5B8A; }
+.seg-season { background: #2E7D4F; }
+.seg-rating { background: #B35E12; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; list-style: none; padding: 0; margin: 0 0 1rem; font-size: 0.9rem; }
+.legend li::before { content: ""; display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; margin-right: 0.4rem; background: var(--dot); }
+.l-interest { --dot: #0B6E75; }
+.l-budget { --dot: #F5A524; }
+.l-duration { --dot: #6B5B8A; }
+.l-season { --dot: #2E7D4F; }
+.l-rating { --dot: #B35E12; }
+
 /* ---------- Small screens, reduced motion, print ---------- */
 @media (max-width: 575px) {
   .result { grid-template-columns: 1fr; }
   .search-row { flex-direction: column; }
+  .weight-row { grid-template-columns: 1fr 56px; }
+  .weight-row label { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }

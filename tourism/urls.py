@@ -1,6 +1,6 @@
 from django.urls import path
 from django.contrib.auth import views as auth_views
-from . import views, analytics, engagement
+from . import views, analytics, engagement, advisor
 
 urlpatterns = [
     path('', views.destination_list, name='destination_list'),
@@ -8,7 +8,7 @@ urlpatterns = [
     path('destination/<int:pk>/review/', engagement.review_submit, name='review_submit'),
     path('destination/<int:pk>/review/delete/', engagement.review_delete, name='review_delete'),
     path('compare/', engagement.compare, name='compare'),
-    path('recommend/', views.recommend, name='recommend'),
+    path('recommend/', advisor.recommend, name='recommend'),
     path('plan/<int:pk>/', views.plan_trip, name='plan_trip'),
     path('trips/', views.my_trips, name='my_trips'),
     path('trips/<int:pk>/', views.trip_detail, name='trip_detail'),

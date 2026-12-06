@@ -5,6 +5,7 @@
   <h1>{{ destination.name }}</h1>
   <p>{{ destination.district }}, {{ destination.category.name }}</p>
 </div>
+
 <p>{{ destination.description }}</p>
 
 <table class="table table-bordered w-auto">
@@ -15,7 +16,25 @@
   <tr><th>Activities (est.)</th><td>&#8377;{{ destination.activity_cost|floatformat:0 }}</td></tr>
   <tr><th>Best months</th><td>{{ destination.best_months }}</td></tr>
 </table>
-<p class="small text-muted">All costs are estimates per person.</p>
+<p class="small text-muted">All costs are estimates per person.{% if destination.source_note %} Source: {{ destination.source_note }}{% endif %}</p>
+
+{% if destination.activities.all %}
+  <h5 class="mt-4">Things to do</h5>
+  <ul class="list-unstyled">
+    {% for a in destination.activities.all %}
+      {% if a.is_active %}
+        <li class="border rounded p-2 mb-2 bg-white">
+          <strong>{{ a.name }}</strong>
+          <span class="text-muted">
+            about {{ a.duration_hours }} hour{{ a.duration_hours|pluralize }},
+            {% if a.cost %}&#8377;{{ a.cost|floatformat:0 }} per person{% else %}free{% endif %}
+          </span>
+          {% if a.description %}<br>{{ a.description }}{% endif %}
+        </li>
+      {% endif %}
+    {% endfor %}
+  </ul>
+{% endif %}
 
 <a href="{% url 'plan_trip' destination.pk %}" class="btn btn-success btn-sm mb-4">Plan a trip here</a>
 

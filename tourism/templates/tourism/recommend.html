@@ -1,7 +1,7 @@
 {% extends 'tourism/base.html' %}
 {% block content %}
 <h1 class="h2 mb-1">Find your destination</h1>
-<p class="text-muted mb-4">Tell us your budget, days and interests. We rank the places that fit and show why.</p>
+<p class="text-muted mb-4">Tell us your budget, days and interests, and say what matters most. We rank the places that fit and show how each score was built.</p>
 
 <form method="post" class="panel mb-5">
   {% csrf_token %}
@@ -45,11 +45,26 @@
     <p class="small text-muted mt-2 mb-0">Pick none to see every category.</p>
   </fieldset>
 
+  <details class="mt-4" open>
+    <summary class="fw-semibold">What matters most to you?</summary>
+    <p class="small text-muted mt-2">Slide each factor from 0 (ignore) to 10 (very important). The percentage shows its share of the final score.</p>
+    {% for w in form.weight_fields %}
+      <div class="weight-row">
+        <label for="{{ w.field.id_for_label }}">{{ w.label }}</label>
+        {{ w.field }}
+        <span class="weight-pct" id="pct_{{ w.key }}">0%</span>
+      </div>
+    {% endfor %}
+  </details>
+
   <button class="btn btn-primary btn-lg mt-4">Show recommendations</button>
 </form>
 
 {% if searched %}
-  <h2 class="h3 mb-3">Best matches for {{ month_name }}</h2>
+  <h2 class="h3 mb-2">Best matches for {{ month_name }}</h2>
+  <ul class="legend">
+    {% for key, label in factors %}<li class="l-{{ key }}">{{ label }}</li>{% endfor %}
+  </ul>
 
   {% for r in results %}
     <article class="result cat-{{ r.destination.category.name|slugify }} mb-3">
@@ -66,6 +81,13 @@
         </div>
         <p class="district mb-2">{{ r.destination.district }}</p>
 
+        <div class="breakdown" role="img" aria-label="Score breakdown by factor">
+          {% for p in r.parts %}
+            <span class="seg seg-{{ p.key }}" style="width: {{ p.points|stringformat:'f' }}%"
+                  title="{{ p.label }}: {{ p.points }} points"></span>
+          {% endfor %}
+        </div>
+
         <p class="mb-1">
           <strong>{{ r.trip_days }} day{{ r.trip_days|pluralize }}</strong> planned,
           <strong>&#8377;{{ r.cost_per_person|floatformat:0 }}</strong> per person,
@@ -75,6 +97,19 @@
         <ul class="reasons">
           {% for reason in r.reasons %}<li>{{ reason }}</li>{% endfor %}
         </ul>
+
+        <details class="mb-3">
+          <summary class="small fw-semibold">How this score was calculated</summary>
+          <table class="table table-sm mt-2 mb-0">
+            <thead><tr><th>Factor</th><th>Fit (0-100)</th><th>Weight</th><th>Points</th></tr></thead>
+            <tbody>
+              {% for p in r.parts %}
+                <tr><td>{{ p.label }}</td><td>{{ p.score }}</td><td>{{ p.weight }}%</td><td>{{ p.points }}</td></tr>
+              {% endfor %}
+              <tr class="fw-bold"><td colspan="3">Total score</td><td>{{ r.score }}</td></tr>
+            </tbody>
+          </table>
+        </details>
 
         <a href="{% url 'plan_trip' r.destination.pk %}?days={{ r.trip_days }}&amp;people={{ people }}" class="btn btn-success btn-sm">Plan this trip</a>
         <a href="{% url 'destination_detail' r.destination.pk %}" class="btn btn-outline-primary btn-sm">View details</a>
@@ -86,6 +121,25 @@
     </div>
   {% endfor %}
 
-  <p class="small text-muted">Costs are estimates. Score weights: interest 40%, budget 30%, duration 15%, season 15%.</p>
+  <p class="small text-muted">Costs are estimates. The weights are the ones you set above, and traveller ratings use a Bayesian average so a few reviews don't dominate.</p>
 {% endif %}
+
+<script>
+  (function () {
+    var keys = ['interest', 'budget', 'duration', 'season', 'rating'];
+    var inputs = keys.map(function (k) { return document.getElementById('id_w_' + k); });
+
+    function update() {
+      var total = 0;
+      inputs.forEach(function (i) { total += Number(i.value) || 0; });
+      keys.forEach(function (k, idx) {
+        var v = Number(inputs[idx].value) || 0;
+        document.getElementById('pct_' + k).textContent = (total ? Math.round(v / total * 100) : 0) + '%';
+      });
+    }
+
+    inputs.forEach(function (i) { i.addEventListener('input', update); });
+    update();
+  })();
+</script>
 {% endblock %}
