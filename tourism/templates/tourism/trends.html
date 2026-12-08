@@ -1,0 +1,159 @@
+{% extends 'tourism/base.html' %}
+{% block content %}
+<h1 class="h2 mb-1">Popularity trends and baseline forecast</h1>
+<p class="text-muted mb-4">
+  Monthly visitor numbers stored for each destination, and a simple forecast for the next {{ horizon }} months.
+  A forecast is made only when a destination has at least {{ min_months }} consecutive months of data.
+</p>
+
+<form method="get" class="mb-4" style="max-width: 480px;">
+  <label class="form-label fw-semibold" for="destSelect">Destination</label>
+  <select id="destSelect" name="d" class="form-select" onchange="this.form.submit()">
+    {% for d in destinations %}
+      <option value="{{ d.pk }}" {% if selected and d.pk == selected.pk %}selected{% endif %}>
+        {{ d.name }} ({{ d.months }} month{{ d.months|pluralize }} of data)
+      </option>
+    {% endfor %}
+  </select>
+  <noscript><button class="btn btn-primary btn-sm mt-2">Show</button></noscript>
+</form>
+
+{% if not selected %}
+  <div class="alert alert-warning">There are no destinations yet.</div>
+
+{% elif result.status == "insufficient" %}
+  <div class="alert alert-warning">
+    <strong>Not enough data</strong> to forecast {{ selected.name }}:
+    {{ result.have }} monthly record{{ result.have|pluralize }} stored, at least {{ result.need }} needed.
+    Add records in the admin panel (Popularity records), or import a CSV file.
+  </div>
+
+{% elif result.status == "gaps" %}
+  <div class="alert alert-warning">
+    <strong>Missing months.</strong> {{ selected.name }} has {{ result.have }} records, but some months are missing
+    in between. The records must run month after month without gaps.
+  </div>
+
+{% else %}
+  {% if result.simulated %}
+    <div class="alert alert-warning">
+      <strong>Demonstration data.</strong> Some or all numbers for {{ selected.name }} are simulated to demonstrate
+      the method. They are not official visitor figures.
+    </div>
+  {% endif %}
+
+  <h2 class="h4">Baseline forecast for {{ selected.name }}</h2>
+  <div class="row g-4 mb-4">
+    <div class="col-md-5">
+      <table class="table table-bordered mb-1">
+        <thead><tr><th>Month</th><th>Forecast visitors</th></tr></thead>
+        <tbody>
+          {% for f in result.forecast %}
+            <tr><td>{{ f.label }}</td><td>{{ f.visitors }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="small text-muted mb-0">
+        Method used: <strong>{{ result.best.label }}</strong>, because it had the smallest error when tested.
+        Data source: {{ result.sources|join:", " }}.
+      </p>
+    </div>
+
+    <div class="col-md-7">
+      <table class="table table-sm table-bordered mb-1">
+        <thead>
+          <tr><th>Method tested</th><th>MAE</th><th>RMSE</th><th>MAPE</th></tr>
+        </thead>
+        <tbody>
+          {% for s in result.scores %}
+            <tr {% if forloop.first %}class="table-success"{% endif %}>
+              <td>{{ s.label }}{% if forloop.first %} <span class="badge bg-success">Best</span>{% endif %}</td>
+              <td>{{ s.mae }}</td>
+              <td>{{ s.rmse }}</td>
+              <td>{% if s.mape is not None %}{{ s.mape }}%{% else %}n/a{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="small text-muted mb-0">
+        Each method predicted the last 6 months using only the earlier data, so the errors show how it performs on
+        months it has not seen. MAE is the average miss in visitors, RMSE punishes big misses more, and MAPE is the
+        average miss as a percentage.
+      </p>
+    </div>
+  </div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-7"><div class="card"><div class="card-body">
+    <h6>Monthly visitors and forecast</h6>
+    <div class="chart-box"><canvas id="chartTrend"></canvas></div>
+  </div></div></div>
+
+  <div class="col-lg-5"><div class="card"><div class="card-body">
+    <h6>Busiest months (average per calendar month)</h6>
+    <div class="chart-box"><canvas id="chartSeason"></canvas></div>
+  </div></div></div>
+</div>
+
+<h2 class="h5 mt-5">Data coverage</h2>
+<table class="table table-sm table-bordered w-auto">
+  <thead><tr><th>Destination</th><th>Months of data</th><th>Forecast</th></tr></thead>
+  <tbody>
+    {% for d in destinations %}
+      <tr>
+        <td><a href="?d={{ d.pk }}">{{ d.name }}</a></td>
+        <td>{{ d.months }}</td>
+        <td>{% if d.months >= min_months %}Ready{% else %}Not enough data{% endif %}</td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<p class="small text-muted">
+  A baseline forecast repeats patterns found in past data. It cannot predict festivals, weather, road closures or
+  other one-off events, and it is not a guarantee.
+</p>
+
+{{ chart_data|json_script:"chart-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+  const data = JSON.parse(document.getElementById('chart-data').textContent);
+
+  function empty(canvasId, message) {
+    const canvas = document.getElementById(canvasId);
+    canvas.parentElement.innerHTML = '<p class="text-muted">' + message + '</p>';
+  }
+
+  if (data.trend) {
+    new Chart(document.getElementById('chartTrend'), {
+      type: 'line',
+      data: {
+        labels: data.trend.labels,
+        datasets: [
+          { label: 'Recorded visitors', data: data.trend.history, borderColor: '#0B6E75',
+            backgroundColor: '#0B6E75', tension: 0.25, pointRadius: 2 },
+          { label: 'Forecast', data: data.trend.forecast, borderColor: '#F5A524',
+            backgroundColor: '#F5A524', borderDash: [6, 4], tension: 0.25, pointRadius: 3 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+    });
+  } else {
+    empty('chartTrend', 'The chart appears once there is enough data for a forecast.');
+  }
+
+  if (data.season) {
+    new Chart(document.getElementById('chartSeason'), {
+      type: 'bar',
+      data: { labels: data.season.labels,
+              datasets: [{ label: 'Average visitors', data: data.season.values, backgroundColor: '#0B6E75' }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+                 scales: { y: { beginAtZero: true } } }
+    });
+  } else {
+    empty('chartSeason', 'No visitor records for this destination yet.');
+  }
+</script>
+<style>.chart-box { position: relative; height: 300px; }</style>
+{% endblock %}
