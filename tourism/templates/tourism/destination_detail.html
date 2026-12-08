@@ -38,7 +38,7 @@
 
 <a href="{% url 'plan_trip' destination.pk %}" class="btn btn-success btn-sm mb-4">Plan a trip here</a>
 
-<h5 class="mt-2">Reviews</h5>
+<h5 class="mt-2" id="reviews">Reviews</h5>
 {% if review_count %}
   <p>Average rating: <strong>{{ avg_rating|floatformat:1 }} / 5</strong> from {{ review_count }} review{{ review_count|pluralize }}</p>
 {% endif %}

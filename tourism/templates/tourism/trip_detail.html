@@ -59,4 +59,11 @@
     {% endfor %}
   </div>
 {% endfor %}
+
+
+<div class="panel mt-4 d-print-none">
+  <h2 class="h5">How was this plan?</h2>
+  <p class="mb-2">Rate {{ trip.destination.name }} and share feedback to help other travellers.</p>
+  <a href="{% url 'destination_detail' trip.destination.pk %}#reviews" class="btn btn-primary">Rate this destination</a>
+</div>
 {% endblock %}
