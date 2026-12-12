@@ -1,6 +1,7 @@
 from django.contrib.auth import login
 from django.db.models import Q
 from django.shortcuts import redirect, render
+from django.contrib import messages
 
 from .forms import RegistrationForm
 from .models import Category, Destination

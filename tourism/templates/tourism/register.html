@@ -1,12 +1,20 @@
 {% extends 'tourism/base.html' %}
 {% block content %}
-<div class="col-md-5 mx-auto">
-  <h3>Register</h3>
-  <form method="post">
+<div class="col-md-6 mx-auto">
+  <h1 class="h2 mb-3">Create your account</h1>
+
+  {% if form.errors %}
+    <div class="alert alert-danger">
+      <strong>Your account was not created.</strong> Fix the problems shown in red below and try again.
+    </div>
+  {% endif %}
+
+  <form method="post" class="panel">
     {% csrf_token %}
     {{ form.as_p }}
     <button class="btn btn-success">Create account</button>
   </form>
+
   <p class="mt-3">Already registered? <a href="{% url 'login' %}">Login</a></p>
 </div>
 {% endblock %}

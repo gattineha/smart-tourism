@@ -29,10 +29,8 @@
         <li class="nav-item"><a class="nav-link {% if request.path == u_recommend %}active{% endif %}" href="{{ u_recommend }}">Find my destination</a></li>
         {% if user.is_authenticated %}
           <li class="nav-item"><a class="nav-link {% if request.path == u_trips %}active{% endif %}" href="{{ u_trips }}">My trips</a></li>
-          <li class="nav-item"><a class="nav-link {% if request.path == '/preferences/' %}active{% endif %}" href="{% url 'preferences' %}">Preferences</a></li>
           {% if user.is_staff %}
             <li class="nav-item"><a class="nav-link {% if request.path == u_dash %}active{% endif %}" href="{{ u_dash }}">Dashboard</a></li>
-            <li class="nav-item"><a class="nav-link {% if request.path == '/trends/' %}active{% endif %}" href="{% url 'trends' %}">Trends</a></li>
           {% endif %}
         {% endif %}
       </ul>
@@ -65,7 +63,7 @@
 </main>
 
 <footer class="site-footer d-print-none">
-  <div class="container">Smart Tourism, an MCA mini project at PIBM Pune. Costs shown are estimates, not live prices.</div>
+  
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
